@@ -66,7 +66,7 @@ The first command fetches the latest version, builds it and runs the tests. If s
 ## Credits
 
 - [Markdown Live Preview](https://github.com/tanabe/markdown-live-preview), the editor and preview page, is by Hideaki Tanabe.
-- The Windows wrapper was programmed by Claude Opus 5.6, Anthropic's AI model, using [Claude Code](https://claude.com/claude-code), under the direction of Rodrigo Queipo.
+- The Windows wrapper was programmed by Claude Opus 5.6, Anthropic's AI model, using [Claude Code](https://claude.com/claude-code).
 
 ## Screenshot
 
