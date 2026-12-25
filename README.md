@@ -47,6 +47,7 @@ The result is `release/MarkdownStandalone.exe`. The tests open application windo
 | `bridge/` | JavaScript and CSS that adapt the page to the executable |
 | `i18n/` | Interface texts, one file per language |
 | `upstream/` | Markdown Live Preview source code, as a git submodule |
+| `docs/` | Images for this README |
 | `licenses/` | Licenses that are not included in the npm packages |
 | `tests/` | Tests that run against the real executable |
 
@@ -61,6 +62,15 @@ git commit -m "Update upstream"
 ```
 
 The first command fetches the latest version, builds it and runs the tests. If something fails, go back with `git submodule update upstream` and `npm run setup`.
+
+## Credits
+
+- [Markdown Live Preview](https://github.com/tanabe/markdown-live-preview), the editor and preview page, is by Hideaki Tanabe.
+- The Windows wrapper was programmed by Claude Opus 5.6, Anthropic's AI model, using [Claude Code](https://claude.com/claude-code), under the direction of Rodrigo Queipo.
+
+## Screenshot
+
+![Markdown Standalone showing this README](docs/screenshot.png)
 
 ## License
 
