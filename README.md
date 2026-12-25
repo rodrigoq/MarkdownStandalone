@@ -2,7 +2,7 @@
 
 Lector y editor de Markdown para Windows, en un solo `.exe` de unos 3 MB. Se abre con doble clic en un `.md`, en su propia ventana, sin navegador ni servidor.
 
-Está basado en [Markdown Live Preview](https://github.com/tanabe/markdown-live-preview), de Hideaki Tanabe. No es una versión oficial de ese proyecto.
+Está basado en [Markdown Live Preview](https://github.com/tanabe/markdown-live-preview), de Hideaki Tanabe. Es solo un wrapper ejecutable.
 
 ## Funciones
 

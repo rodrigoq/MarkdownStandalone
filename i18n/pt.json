@@ -18,7 +18,7 @@
   "associateHint": "Registrar este aplicativo para abrir arquivos .md",
   "about": "Sobre",
   "aboutHint": "Créditos e licenças",
-  "basedOn": "Baseado em {0}, de {1}. Esta não é uma versão oficial desse projeto.",
+  "basedOn": "Baseado em {0}, de {1}. Este é apenas um wrapper executável.",
   "licenses": "Licenças",
   "allLicenses": "Textos completos das licenças de todos os componentes",
   "close": "Fechar",

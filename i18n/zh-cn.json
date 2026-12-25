@@ -18,7 +18,7 @@
   "associateHint": "将此应用注册为可打开 .md 文件的应用",
   "about": "关于",
   "aboutHint": "致谢与许可证",
-  "basedOn": "基于 {1} 的 {0}。本应用不是该项目的官方版本。",
+  "basedOn": "基于 {1} 的 {0}。本应用只是一个可执行文件封装。",
   "licenses": "许可证",
   "allLicenses": "所有组件的许可证全文",
   "close": "关闭",
