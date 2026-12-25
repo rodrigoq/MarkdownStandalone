@@ -1,0 +1,16 @@
+{
+  "name": "markdown-standalone",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lector y editor de Markdown para Windows, en un solo ejecutable.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "setup": "git submodule update --init && npm --prefix upstream ci",
+    "build:web": "node upstream/node_modules/vite/bin/vite.js build --config vite.config.mjs",
+    "build:exe": "dotnet build app/MarkdownStandalone.csproj -c Release",
+    "build": "npm run build:web && npm run build:exe",
+    "test": "node tests/run.mjs",
+    "upstream:update": "git submodule update --remote upstream && npm --prefix upstream ci && npm run build && npm test"
+  }
+}

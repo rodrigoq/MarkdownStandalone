@@ -1,0 +1,6 @@
+/build/
+/release/
+/app/bin/
+/app/obj/
+node_modules/
+*.log

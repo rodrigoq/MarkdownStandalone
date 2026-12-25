@@ -1,0 +1,87 @@
+.desktop-button {
+  margin: 0 0 0 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.desktop-button:hover {
+  text-decoration: underline;
+}
+
+#new-button {
+  margin-left: 0;
+}
+
+header,
+footer {
+  box-sizing: border-box;
+}
+
+footer {
+  display: none;
+}
+
+.read-mode #edit,
+.read-mode #split-divider,
+.read-mode label[for="sync-scroll-checkbox"],
+.read-mode #sync-scroll-checkbox {
+  display: none;
+}
+
+.read-mode #preview.column {
+  width: 100% !important;
+}
+
+@media screen {
+  .read-mode #preview-wrapper {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 24px 32px 48px;
+  }
+}
+
+#about {
+  box-sizing: border-box;
+  width: min(760px, 90vw);
+  padding: 24px;
+  border: 1px solid #8888;
+  border-radius: 8px;
+  background: #fff;
+  color: #24292f;
+}
+
+[data-theme="dark"] #about {
+  background: #212830;
+  color: #e6edf3;
+}
+
+#about h1 {
+  font-size: 20px;
+  font-weight: bold;
+}
+
+#about p {
+  margin: 12px 0;
+}
+
+#about a {
+  color: #2f81f7;
+}
+
+#about pre {
+  height: 45vh;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid #8888;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
+#about form {
+  text-align: right;
+}
