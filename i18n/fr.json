@@ -18,7 +18,7 @@
   "associateHint": "Enregistrer cette application pour ouvrir les fichiers .md",
   "about": "À propos",
   "aboutHint": "Crédits et licences",
-  "basedOn": "Basé sur {0}, de {1}. Ceci n’est qu’un wrapper exécutable.",
+  "basedOn": "Basé sur {0}, de {1}. Ceci n’est qu’une enveloppe exécutable.",
   "licenses": "Licences",
   "allLicenses": "Textes complets des licences de tous les composants",
   "close": "Fermer",

@@ -18,7 +18,7 @@
   "associateHint": "Diese Anwendung zum Öffnen von .md-Dateien registrieren",
   "about": "Info",
   "aboutHint": "Danksagung und Lizenzen",
-  "basedOn": "Basiert auf {0} von {1}. Dies ist nur ein ausführbarer Wrapper.",
+  "basedOn": "Basiert auf {0} von {1}. Dies ist nur eine ausführbare Hülle.",
   "licenses": "Lizenzen",
   "allLicenses": "Vollständige Lizenztexte aller Komponenten",
   "close": "Schließen",

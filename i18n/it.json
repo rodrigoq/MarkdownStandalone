@@ -18,7 +18,7 @@
   "associateHint": "Registra questa applicazione per aprire i file .md",
   "about": "Informazioni",
   "aboutHint": "Crediti e licenze",
-  "basedOn": "Basato su {0}, di {1}. Questo è solo un wrapper eseguibile.",
+  "basedOn": "Basato su {0}, di {1}. Questo è solo un involucro eseguibile.",
   "licenses": "Licenze",
   "allLicenses": "Testi completi delle licenze di tutti i componenti",
   "close": "Chiudi",
