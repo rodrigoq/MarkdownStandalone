@@ -4,3 +4,4 @@
 /app/obj/
 node_modules/
 *.log
+/release.bat
