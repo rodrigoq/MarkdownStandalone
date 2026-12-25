@@ -1,31 +1,33 @@
 # Markdown Standalone
 
-Lector y editor de Markdown para Windows, en un solo `.exe` de unos 3 MB. Se abre con doble clic en un `.md`, en su propia ventana, sin navegador ni servidor.
+A Markdown reader and editor for Windows in a single `.exe` of about 4 MB. Double-click a `.md` file and it opens in its own window, with no browser and no server.
 
-Está basado en [Markdown Live Preview](https://github.com/tanabe/markdown-live-preview), de Hideaki Tanabe. Es solo un envoltorio ejecutable.
+It is based on [Markdown Live Preview](https://github.com/tanabe/markdown-live-preview), by Hideaki Tanabe. This is just an executable wrapper.
 
-## Funciones
+## Features
 
-- Editor y vista previa lado a lado, o solo lectura (`Ctrl+E`).
-- Nuevo, abrir, guardar y guardar como (`Ctrl+N`, `Ctrl+O`, `Ctrl+S`, `Ctrl+Mayús+S`).
-- Imágenes relativas al documento, diagramas Mermaid y enlaces entre archivos `.md`.
-- Conserva la codificación del archivo (UTF-8, UTF-16 o Windows-1252).
-- Avisa si hay cambios sin guardar o si otro programa modificó el archivo.
-- Exporta a PDF y tiene modo oscuro.
-- Sigue el idioma de Windows, y se puede cambiar desde la barra: español, inglés, portugués, francés, alemán, italiano, ruso, japonés, coreano y chino (simplificado y tradicional).
+- Editor and preview side by side, or read only (`Ctrl+E`).
+- New, open, save and save as (`Ctrl+N`, `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S`).
+- Images relative to the document, Mermaid diagrams and links between `.md` files.
+- Keeps the file's original encoding (UTF-8, UTF-16 or Windows-1252).
+- Warns about unsaved changes and about files changed by another program.
+- PDF export and dark mode.
+- Follows the Windows display language, and can be changed from the toolbar: English, Spanish, Portuguese, French, German, Italian, Russian, Japanese, Korean and Chinese (Simplified and Traditional).
 
-## Requisitos
+## Requirements
 
-Windows 10 u 11 de 64 bits, con .NET Framework 4.8 y [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Normalmente ya vienen instalados.
+64-bit Windows 10 or 11, with .NET Framework 4.8 and the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Both are normally already installed.
 
-## Abrir los `.md` con doble clic
+Node.js and npm are only needed to build it, not to run it.
 
-1. Copiar el `.exe` a su carpeta definitiva, abrirlo y tocar **Asociar .md**.
-2. Clic derecho en un `.md` → *Abrir con* → *Elegir otra aplicación* → **Markdown Standalone**, y marcar *Usar siempre*.
+## Opening `.md` files with a double click
 
-## Compilar
+1. Copy the `.exe` to its permanent folder, open it and click **Associate .md**.
+2. Right-click a `.md` file → *Open with* → *Choose another app* → **Markdown Standalone**, and check *Always use this app*.
 
-Hace falta Node.js 20.11 o posterior y el SDK de .NET.
+## Building
+
+You need git, Node.js 20.11 or later and the .NET SDK.
 
 ```
 git clone --recurse-submodules https://github.com/rodrigoq/MarkdownStandalone.git
@@ -35,31 +37,31 @@ npm run build
 npm test
 ```
 
-El resultado queda en `release/MarkdownStandalone.exe`. Las pruebas abren ventanas de la aplicación durante unos segundos.
+The result is `release/MarkdownStandalone.exe`. The tests open application windows for a few seconds.
 
-## Estructura
+## Project layout
 
-| Carpeta | Contenido |
+| Folder | Contents |
 |---|---|
-| `app/` | Ejecutable en C#: ventana, archivos y asociación con `.md` |
-| `bridge/` | JavaScript y CSS que adaptan la página al ejecutable |
-| `i18n/` | Textos de la interfaz, un archivo por idioma |
-| `upstream/` | Código de Markdown Live Preview, como submódulo de git |
-| `licenses/` | Licencias que no vienen en los paquetes de npm |
-| `tests/` | Pruebas contra el ejecutable real |
+| `app/` | C# executable: window, files and `.md` association |
+| `bridge/` | JavaScript and CSS that adapt the page to the executable |
+| `i18n/` | Interface texts, one file per language |
+| `upstream/` | Markdown Live Preview source code, as a git submodule |
+| `licenses/` | Licenses that are not included in the npm packages |
+| `tests/` | Tests that run against the real executable |
 
-## Actualizar el código de Markdown Live Preview
+## Updating Markdown Live Preview
 
-`upstream/` apunta a un commit fijo y **no se modifica nunca**. Los cambios propios van en `bridge/`, `app/` o `vite.config.mjs`.
+`upstream/` points to a fixed commit and is **never modified**. Our own changes go in `bridge/`, `app/`, `i18n/` or `vite.config.mjs`.
 
 ```
 npm run upstream:update
 git add upstream
-git commit -m "Actualizar upstream"
+git commit -m "Update upstream"
 ```
 
-El primer comando trae la última versión, compila y corre las pruebas. Si algo falla, se vuelve atrás con `git submodule update upstream` y `npm run setup`.
+The first command fetches the latest version, builds it and runs the tests. If something fails, go back with `git submodule update upstream` and `npm run setup`.
 
-## Licencia
+## License
 
-[MIT](LICENSE). El botón **Acerca de** enlaza las licencias de los componentes principales y abre los textos completos de todos.
+[MIT](LICENSE). The **About** button links to the licenses of the main components and opens the full texts of all of them.
