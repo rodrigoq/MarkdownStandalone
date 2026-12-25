@@ -1,13 +1,14 @@
 import {spawn,execFileSync} from 'node:child_process';import fs from 'node:fs';import path from 'node:path';
 // Un grupo de pruebas contra el ejecutable real. Uso: node tests/desktop.mjs <grupo> <carpeta temporal>
 const S=import.meta.dirname,which=process.argv[2],T=path.join(process.argv[3],which);fs.mkdirSync(T,{recursive:true});
-let failed=0;
+const REG='Software\\MarkdownStandaloneTest';let failed=0;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const win=(id,a,b=0)=>execFileSync('powershell',['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(S,'window.ps1'),'-Id',id,'-Action',a,'-Button',b],{encoding:'utf8'}).trim();
 const ok=(n,c,x='')=>{if(!c)failed++;console.log(`${c?'OK  ':'FAIL'} [${which}] ${n} ${c?'':JSON.stringify(x)}`)};
 async function until(f,ms=15000){const t=Date.now();let v;while(Date.now()-t<ms){try{v=await f();if(v)return v}catch(e){v=e.message}await sleep(200)}return false}
-async function open(args,port){
- const p=spawn(path.join(process.argv[3],'MarkdownStandalone.exe'),args,{env:{...process.env,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port}`,MARKDOWN_STANDALONE_DATA:path.join(T,'data'+port)}});
+async function open(args,port,lang='es'){
+ const data=path.join(T,'data'+port);fs.mkdirSync(data,{recursive:true});if(lang)fs.writeFileSync(path.join(data,'language.txt'),lang);
+ const p=spawn(path.join(process.argv[3],'MarkdownStandalone.exe'),args,{env:{...process.env,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port}`,MARKDOWN_STANDALONE_DATA:data,MARKDOWN_STANDALONE_REGISTRY:REG+'\\'}});
  const o={p,exited:false,err:[]};p.on('exit',()=>o.exited=true);
  const tg=await until(async()=>(await(await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x=>x.type==='page'&&x.url.startsWith('https://app.')),30000);
  if(!tg){console.log('no target');p.kill();process.exit(1)}
@@ -20,7 +21,24 @@ async function open(args,port){
  o.shot=async f=>fs.writeFileSync(path.join(process.argv[3],f),Buffer.from((await o.cmd('Page.captureScreenshot')).data,'base64'));
  o.title=()=>win(p.pid,'title');await o.cmd('Runtime.enable');
  await until(()=>o.ev(`!!document.querySelector('#save-button')`));await sleep(700);return o}
+const reg=k=>{try{return execFileSync('reg',['query','HKCU\\'+REG+(k?'\\'+k:''),'/ve'],{encoding:'utf8',stdio:['ignore','pipe','ignore']})}catch{return ''}};
 const tests={
+async lang(){
+ let o=await open([],9348,null);const ui=execFileSync('powershell',['-NoProfile','-Command','(Get-UICulture).Name'],{encoding:'utf8'}).trim();
+ const code=()=>o.ev(`globalThis.__LANGUAGE__`);ok('sigue a Windows ('+ui+')',ui.toLowerCase().startsWith((await code()).slice(0,2)),await code());
+ const label=()=>o.ev(`document.querySelector('#save-button')?.textContent`);const pick=l=>o.ev(`(s=>{s.value='${l}';s.dispatchEvent(new Event('change'))})(document.querySelector('#language-select'))`);
+ for(const [l,save,untitled] of [['de','Speichern','Unbenannt'],['ja','保存','無題'],['pt','Salvar','Sem título']]){
+  await pick(l);ok(l+' tras recargar',await until(async()=>(await code())===l&&(await label())===save)&&o.title().startsWith(untitled),[await label(),o.title()]);
+  ok(l+' editor',await o.ev(`!!globalThis._VSCODE_NLS_MESSAGES`)===(l!=='pt'));await sleep(400)}
+ await o.shot('pt.png');await o.type('texto');await sleep(300);await pick('de');await sleep(700);
+ ok('con cambios: traduce sin perder texto',(await label())==='Speichern'&&(await o.ev(`document.querySelector('#output').textContent.trim()`))==='texto');
+ await o.shot('de.png');o.p.kill();await sleep(500);
+ o=await open([],9348,null);ok('recuerda el idioma',(await label())==='Speichern',await label());o.p.kill()},
+async associate(){
+ const o=await open([],9349);const click=()=>o.ev(`document.querySelector('#associate-button').click()`);const key='Software\\Classes\\MarkdownStandalone.md\\shell\\open\\command';
+ await click();ok('pide confirmación (No)',win(o.p.pid,'press',7)==='pressed');await sleep(500);ok('No: no registra nada',reg('')===''&&reg(key)==='',reg(key));
+ await click();ok('confirma (Sí)',win(o.p.pid,'press',6)==='pressed');await sleep(700);ok('Sí: registra el comando',/MarkdownStandalone\.exe" "%1"/.test(reg(key)),reg(key));
+ ok('muestra los pasos',win(o.p.pid,'press',2)==='pressed');o.p.kill();try{execFileSync('reg',['delete','HKCU\\'+REG,'/f'],{stdio:'ignore'})}catch{}},
 async links(){
  const a=path.join(T,'a.md'),b=path.join(T,'b dos.md');fs.writeFileSync(b,'# B\n');fs.writeFileSync(a,'[b](b%20dos.md)\n\n# A\n');const o=await open([a],9346);
  await o.ev(`document.querySelector('#output a').click()`);
@@ -56,8 +74,11 @@ async main(){
  await o.key('e');await sleep(400);ok('modo lectura',await o.ev(`getComputedStyle(document.querySelector('#edit')).display==='none'`));await o.shot('read.png');
  await o.ev(`document.querySelector('#output a').click()`);await sleep(300);ok('ancla',await o.ev(`document.querySelector('#preview').scrollTop>300`));
  await o.ev(`document.querySelector('#theme-checkbox').click()`);await o.key('e');await sleep(900);await o.shot('dark.png');
- await o.ev(`document.querySelector('#about-button').click()`);const n=await until(()=>o.ev(`document.querySelector('#about pre')?.textContent`));
- ok('licencias en Acerca de',['Hideaki Tanabe','monaco-editor','mermaid ','dompurify','khroma','github-markdown-css','WebView2'].every(x=>n&&n.includes(x)));await o.shot('about.png');await o.ev(`document.querySelector('#about button').click()`);
+ await o.ev(`document.querySelector('#about-button').click()`);
+ const links=await o.ev(`[...document.querySelectorAll('#about li a')].map(a=>a.href).join(' ')`);
+ ok('Acerca de enlaza las licencias',links.split(' ').length===9&&links.includes('rodrigoq/MarkdownStandalone')&&links.includes('tanabe/markdown-live-preview'),links);
+ const n=await o.ev(`fetch('/THIRD-PARTY-NOTICES.txt').then(r=>r.text())`);
+ ok('textos completos incluidos',['Rodrigo Queipo','Hideaki Tanabe','monaco-editor','mermaid ','dompurify','khroma','github-markdown-css','WebView2'].every(x=>n.includes(x)));await o.shot('about.png');await o.ev(`document.querySelector('#about form button').click()`);
  ok('sin errores JS',!o.err.length,o.err);win(o.p.pid,'close');ok('cierra sin preguntar',await until(()=>o.exited,6000));if(!o.exited)o.p.kill()},
 async enc(){
  const f=path.join(T,'ansi.md');fs.writeFileSync(f,Buffer.from('# Canción ñ\r\nlínea\r\n','latin1'));let o=await open([f],9342);

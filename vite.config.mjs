@@ -1,6 +1,7 @@
 // Compila la página de upstream/ (sin modificarla) junto con nuestro puente de escritorio.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
+import { runInNewContext } from 'node:vm';
 
 const root = import.meta.dirname;
 const upstream = resolve(root, 'upstream');
@@ -16,6 +17,19 @@ const adaptHtml = (html) => {
         throw new Error('Cambió el index.html de upstream: revisar adaptHtml en vite.config.mjs');
     }
     return result;
+};
+
+// Traducciones del editor: Monaco solo las publica en formato AMD.
+const monacoMessages = () => {
+    const folder = join(modules, 'monaco-editor/min/vs');
+    return readdirSync(folder).filter((name) => /^nls\.messages\..+\.js$/.test(name)).map((name) => {
+        const sandbox = { define: (_, factory) => factory() };
+        runInNewContext(readFileSync(join(folder, name), 'utf8'), sandbox);
+        return {
+            fileName: `nls/${name.slice('nls.messages.'.length)}`,
+            source: `globalThis._VSCODE_NLS_MESSAGES=${JSON.stringify(sandbox._VSCODE_NLS_MESSAGES)};`
+        };
+    });
 };
 
 const licenseText = (folder) => {
@@ -72,6 +86,14 @@ export default {
         transformIndexHtml: { order: 'pre', handler: adaptHtml },
         generateBundle(_, bundle) {
             this.emitFile({ type: 'asset', fileName: 'THIRD-PARTY-NOTICES.txt', source: notices(bundle) });
+            monacoMessages().forEach((file) => this.emitFile({ type: 'asset', ...file }));
+        }
+    }, {
+        // El ejecutable responde /nls.js con el idioma elegido; debe cargarse antes que Monaco.
+        name: 'markdown-standalone-language',
+        transformIndexHtml: {
+            order: 'post',
+            handler: () => [{ tag: 'script', attrs: { src: '/nls.js' }, injectTo: 'head-prepend' }]
         }
     }]
 };

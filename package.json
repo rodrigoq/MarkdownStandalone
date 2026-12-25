@@ -4,6 +4,12 @@
   "private": true,
   "description": "Lector y editor de Markdown para Windows, en un solo ejecutable.",
   "license": "MIT",
+  "author": "Rodrigo Queipo",
+  "homepage": "https://github.com/rodrigoq/MarkdownStandalone",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rodrigoq/MarkdownStandalone.git"
+  },
   "type": "module",
   "scripts": {
     "setup": "git submodule update --init && npm --prefix upstream ci",

@@ -42,6 +42,7 @@ static class Program
     {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        Texts.Initialize();
         foreach (var extra in args.Skip(1)) MainForm.OpenWindow(extra);
         Application.Run(new MainForm(args.FirstOrDefault()));
     }
@@ -54,6 +55,54 @@ static class Program
         stream.CopyTo(memory);
         return memory.ToArray();
     }
+}
+
+/// <summary>Textos de la interfaz (i18n/*.json). Sigue el idioma de Windows, salvo que se elija otro.</summary>
+static class Texts
+{
+    static readonly string SettingFile = Path.Combine(Program.DataDir, "language.txt");
+    static readonly string[] Available = Assembly.GetExecutingAssembly().GetManifestResourceNames()
+        .Where(x => x.StartsWith("i18n.")).Select(x => x.Substring(5, x.Length - 10)).ToArray();
+    static Dictionary<string, string> texts;
+
+    public static string Language { get; private set; }
+
+    public static void Initialize()
+    {
+        string saved = null;
+        try { saved = File.ReadAllText(SettingFile).Trim(); }
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+        Load(Available.Contains(saved) ? saved : FromWindows(CultureInfo.CurrentUICulture));
+    }
+
+    static string FromWindows(CultureInfo culture)
+    {
+        if (culture.TwoLetterISOLanguageName == "zh")
+            return new[] { "Hant", "TW", "HK", "MO" }.Any(culture.Name.Contains) ? "zh-tw" : "zh-cn";
+        return Available.Contains(culture.TwoLetterISOLanguageName) ? culture.TwoLetterISOLanguageName : "en";
+    }
+
+    static void Load(string language)
+    {
+        var json = Encoding.UTF8.GetString(Program.ReadResource("i18n." + language + ".json"));
+        texts = new JavaScriptSerializer().Deserialize<Dictionary<string, string>>(json);
+        Language = language;
+    }
+
+    public static bool Change(string language)
+    {
+        if (!Available.Contains(language)) return false;
+        Load(language);
+        try
+        {
+            Directory.CreateDirectory(Program.DataDir);
+            File.WriteAllText(SettingFile, language);
+        }
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+        return true;
+    }
+
+    public static string Get(string key, params object[] values) => string.Format(texts[key], values);
 }
 
 /// <summary>Lee y escribe texto conservando la codificación original del archivo.</summary>
@@ -130,7 +179,8 @@ sealed class TextDocument
 sealed class MainForm : Form
 {
     const string Origin = "https://app.markdownstandalone.example";
-    const string Filter = "Markdown (*.md;*.markdown)|*.md;*.markdown|Texto (*.txt)|*.txt|Todos los archivos (*.*)|*.*";
+    static string Filter => "Markdown (*.md;*.markdown)|*.md;*.markdown|" + Texts.Get("filterText") + " (*.txt)|*.txt|" +
+        Texts.Get("filterAll") + " (*.*)|*.*";
 
     static readonly Dictionary<string, string> MimeTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
@@ -160,7 +210,7 @@ sealed class MainForm : Form
         if (!string.IsNullOrEmpty(path))
         {
             try { document.Path = Path.GetFullPath(path); }
-            catch (Exception e) { ShowError("No se pudo abrir " + path, e); }
+            catch (Exception e) { ShowError(Texts.Get("openError", path), e); }
         }
         UpdateTitle();
         Controls.Add(view);
@@ -176,14 +226,13 @@ sealed class MainForm : Form
         try
         {
             CoreWebView2Environment.SetLoaderDllFolderPath(ExtractLoader());
-            var options = new CoreWebView2EnvironmentOptions { Language = CultureInfo.CurrentUICulture.Name };
+            var options = new CoreWebView2EnvironmentOptions { Language = Texts.Language };
             var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "WebView2"), options);
             await view.EnsureCoreWebView2Async(environment);
         }
         catch (WebView2RuntimeNotFoundException)
         {
-            MessageBox.Show(this, "Falta el componente Microsoft Edge WebView2 Runtime.\n\n" +
-                "Se descarga gratis de https://developer.microsoft.com/microsoft-edge/webview2/",
+            MessageBox.Show(this, Texts.Get("webviewMissing", "https://developer.microsoft.com/microsoft-edge/webview2/"),
                 Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
             return;
@@ -191,7 +240,7 @@ sealed class MainForm : Form
         catch (Exception error)
         {
             if (IsDisposed) return;
-            ShowError("No se pudo iniciar la aplicación.", error);
+            ShowError(Texts.Get("startError"), error);
             Close();
             return;
         }
@@ -260,6 +309,12 @@ sealed class MainForm : Form
                 if (file != null && MimeTypes.TryGetValue(extension, out var type) && type.StartsWith("image/") && File.Exists(file))
                     data = File.ReadAllBytes(file);
             }
+            else if (uri.AbsolutePath == "/nls.js")
+            {
+                extension = ".js";
+                data = Encoding.UTF8.GetBytes("globalThis.__LANGUAGE__='" + Texts.Language + "';")
+                    .Concat(ReadWebFile("nls/" + Texts.Language + ".js") ?? new byte[0]).ToArray();
+            }
             else
             {
                 var name = uri.AbsolutePath == "/" ? "index.html" : uri.AbsolutePath.TrimStart('/');
@@ -281,7 +336,7 @@ sealed class MainForm : Form
         }
         MimeTypes.TryGetValue(extension, out var mime);
         e.Response = environment.CreateWebResourceResponse(new MemoryStream(data), 200, "OK",
-            "Content-Type: " + (mime ?? "application/octet-stream"));
+            "Content-Type: " + (mime ?? "application/octet-stream") + (extension == ".js" ? "\r\nCache-Control: no-store" : ""));
     }
 
     byte[] ReadWebFile(string name)
@@ -368,6 +423,15 @@ sealed class MainForm : Form
             case "openExternal":
                 OpenExternal((string)message["url"]);
                 break;
+            case "language":
+                if (!Texts.Change((string)message["value"])) break;
+                UpdateTitle();
+                // Recargar traduce también el editor; con cambios sin guardar queda para la próxima vez.
+                if (!dirty) view.CoreWebView2.Reload();
+                break;
+            case "licenses":
+                ShowLicenses();
+                break;
             case "associate":
                 Associate();
                 break;
@@ -385,7 +449,7 @@ sealed class MainForm : Form
         }
         catch (Exception e)
         {
-            ShowError("No se pudo abrir " + document.Path, e);
+            ShowError(Texts.Get("openError", document.Path), e);
             return false;
         }
     }
@@ -419,12 +483,12 @@ sealed class MainForm : Form
             using var dialog = new SaveFileDialog
             {
                 Filter = Filter, DefaultExt = "md", InitialDirectory = DocumentDir ?? "",
-                FileName = path == null ? "documento.md" : Path.GetFileName(path)
+                FileName = path == null ? Texts.Get("untitled") + ".md" : Path.GetFileName(path)
             };
             if (dialog.ShowDialog(this) != DialogResult.OK) return false;
             path = dialog.FileName;
         }
-        else if (document.ChangedOnDisk && !Confirm("Otro programa modificó el archivo desde que lo abriste.\n\n¿Reemplazarlo con tu versión?"))
+        else if (document.ChangedOnDisk && !Confirm(Texts.Get("replaceChanged")))
         {
             return false;
         }
@@ -435,7 +499,7 @@ sealed class MainForm : Form
         }
         catch (Exception e)
         {
-            ShowError("No se pudo guardar " + path, e);
+            ShowError(Texts.Get("saveError", path), e);
             return false;
         }
         UpdateTitle();
@@ -454,7 +518,7 @@ sealed class MainForm : Form
         checkingDisk = true;
         try
         {
-            if (!dirty || Confirm("Otro programa modificó el archivo.\n\n¿Recargarlo y perder tus cambios sin guardar?"))
+            if (!dirty || Confirm(Texts.Get("reloadChanged")))
                 LoadDocument(true);
             else
                 document.AcceptDiskVersion();
@@ -469,8 +533,9 @@ sealed class MainForm : Form
     {
         if (dirty)
         {
-            var name = document.Path == null ? "el documento" : Path.GetFileName(document.Path);
-            var answer = MessageBox.Show(this, "¿Guardar los cambios en " + name + "?", Program.AppName,
+            var question = document.Path == null ? Texts.Get("saveChangesUntitled")
+                : Texts.Get("saveChanges", Path.GetFileName(document.Path));
+            var answer = MessageBox.Show(this, question, Program.AppName,
                 MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning);
             if (answer != DialogResult.No) e.Cancel = true;
             if (answer == DialogResult.Yes)
@@ -493,7 +558,7 @@ sealed class MainForm : Form
 
         if (file == null || !(File.Exists(file) || Directory.Exists(file)))
         {
-            MessageBox.Show(this, "No se encontró " + path, Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, Texts.Get("notFound", path), Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
         var extension = Path.GetExtension(file).ToLowerInvariant();
@@ -508,7 +573,19 @@ sealed class MainForm : Form
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return;
         if (uri.Scheme != "http" && uri.Scheme != "https" && uri.Scheme != "mailto") return;
         try { Process.Start(uri.AbsoluteUri); }
-        catch (Exception e) { ShowError("No se pudo abrir el enlace.", e); }
+        catch (Exception e) { ShowError(Texts.Get("linkError"), e); }
+    }
+
+    void ShowLicenses()
+    {
+        var file = Path.Combine(Program.DataDir, "THIRD-PARTY-NOTICES.txt");
+        try
+        {
+            Directory.CreateDirectory(Program.DataDir);
+            File.WriteAllBytes(file, ReadWebFile("THIRD-PARTY-NOTICES.txt"));
+            Process.Start(file);
+        }
+        catch (Exception e) { ShowError(Texts.Get("openError", file), e); }
     }
 
     // ----- asociación con .md (solo para el usuario actual) -----
@@ -516,25 +593,30 @@ sealed class MainForm : Form
     [DllImport("shell32.dll")]
     static extern void SHChangeNotify(int eventId, uint flags, IntPtr item1, IntPtr item2);
 
+    // Las pruebas lo apuntan a otra clave para no tocar las asociaciones del usuario.
+    static readonly string RegistryRoot = @"HKEY_CURRENT_USER\" + Environment.GetEnvironmentVariable("MARKDOWN_STANDALONE_REGISTRY");
+
     void Associate()
     {
+        if (!Confirm(Texts.Get("associateConfirm", Program.AppName))) return;
+
         const string progId = "MarkdownStandalone.md";
         const string capabilities = @"Software\MarkdownStandalone\Capabilities";
         var exe = Application.ExecutablePath;
         var command = "\"" + exe + "\" \"%1\"";
         void Set(string key, string name, string value) =>
-            Registry.SetValue(@"HKEY_CURRENT_USER\" + key, name, value);
+            Registry.SetValue(RegistryRoot + key, name, value);
 
         try
         {
-            Set(@"Software\Classes\" + progId, "", "Documento Markdown");
+            Set(@"Software\Classes\" + progId, "", Texts.Get("markdownDocument"));
             Set(@"Software\Classes\" + progId + @"\DefaultIcon", "", "\"" + exe + "\",0");
             Set(@"Software\Classes\" + progId + @"\shell\open\command", "", command);
             var application = @"Software\Classes\Applications\" + Path.GetFileName(exe);
             Set(application, "FriendlyAppName", Program.AppName);
             Set(application + @"\shell\open\command", "", command);
             Set(capabilities, "ApplicationName", Program.AppName);
-            Set(capabilities, "ApplicationDescription", "Editor de Markdown con vista previa");
+            Set(capabilities, "ApplicationDescription", Texts.Get("appDescription"));
             foreach (var extension in new[] { ".md", ".markdown" })
             {
                 Set(@"Software\Classes\" + extension + @"\OpenWithProgids", progId, "");
@@ -546,22 +628,17 @@ sealed class MainForm : Form
         }
         catch (Exception e)
         {
-            ShowError("No se pudo registrar la aplicación.", e);
+            ShowError(Texts.Get("associateError"), e);
             return;
         }
-        MessageBox.Show(this, "Listo, la aplicación quedó registrada.\n\n" +
-            "Windows exige que el último paso lo hagas vos:\n\n" +
-            "1. Clic derecho en un archivo .md → Abrir con → Elegir otra aplicación.\n" +
-            "2. Elegí " + Program.AppName + ".\n" +
-            "3. Marcá «Usar siempre esta aplicación» y aceptá.\n\n" +
-            "Si después movés el .exe de carpeta, volvé a usar este botón.",
-            Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        MessageBox.Show(this, Texts.Get("associateDone", Program.AppName), Program.AppName,
+            MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     // ----- ventana -----
 
     void UpdateTitle() => Text = (dirty ? "● " : "") +
-        (document.Path == null ? "Sin título" : Path.GetFileName(document.Path)) + " — " + Program.AppName;
+        (document.Path == null ? Texts.Get("untitled") : Path.GetFileName(document.Path)) + " — " + Program.AppName;
 
     void RestoreWindow()
     {

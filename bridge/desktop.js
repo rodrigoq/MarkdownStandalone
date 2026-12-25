@@ -4,6 +4,8 @@
 
 import * as monaco from 'monaco-editor';
 import './desktop.css';
+import { getLanguage, languages, setLanguage, t } from './i18n.js';
+import { licenses, version as appVersion } from './licenses.js';
 
 const webview = window.chrome.webview;
 const READ_MODE_KEY = 'markdown-standalone.read-mode';
@@ -93,22 +95,40 @@ const withoutListeners = (element) => {
     return copy;
 };
 
-const showAbout = async () => {
-    const response = await fetch('/THIRD-PARTY-NOTICES.txt');
-    const dialog = document.createElement('dialog');
-    dialog.id = 'about';
-    dialog.innerHTML = `
-        <h1>Markdown Standalone</h1>
-        <p>Basado en <a href="https://github.com/tanabe/markdown-live-preview">Markdown Live Preview</a>,
-        de Hideaki Tanabe. No es una versión oficial de ese proyecto.</p>
-        <pre tabindex="0"></pre>
-        <form method="dialog"><button>Cerrar</button></form>`;
-    dialog.querySelector('pre').textContent = await response.text();
-    dialog.querySelector('a').addEventListener('click', (event) => {
+const element = (tag, properties = {}, ...children) => {
+    const result = Object.assign(document.createElement(tag), properties);
+    result.append(...children);
+    return result;
+};
+
+const externalLink = (text, url) => element('a', {
+    href: url,
+    textContent: text,
+    onclick: (event) => {
         event.preventDefault();
-        send({ type: 'openExternal', url: event.currentTarget.href });
-    });
-    dialog.addEventListener('close', () => dialog.remove());
+        send({ type: 'openExternal', url });
+    }
+});
+
+const showAbout = () => {
+    const upstream = {
+        '{0}': externalLink('Markdown Live Preview', 'https://github.com/tanabe/markdown-live-preview'),
+        '{1}': 'Hideaki Tanabe'
+    };
+    const dialog = element('dialog', { id: 'about', onclose: () => dialog.remove() },
+        element('h1', { textContent: `Markdown Standalone ${appVersion}` }),
+        element('p', {}, ...t('basedOn').split(/(\{\d\})/).map((part) => upstream[part] ?? part)),
+        element('h2', { textContent: t('licenses') }),
+        element('ul', {}, ...licenses.map(([name, license, url]) =>
+            element('li', {}, externalLink(name, url), ` (${license})`))),
+        element('p', {}, element('button', {
+            type: 'button',
+            id: 'all-licenses',
+            className: 'link',
+            textContent: t('allLicenses'),
+            onclick: () => send({ type: 'licenses' })
+        })),
+        element('form', { method: 'dialog' }, element('button', { textContent: t('close'), autofocus: true })));
     document.body.append(dialog);
     dialog.showModal();
 };
@@ -120,44 +140,59 @@ const setupHeader = (actions) => {
     document.querySelector('#reset-button').hidden = true;
 
     const openButton = withoutListeners(document.querySelector('#open-button'));
-    openButton.textContent = 'Abrir';
-    openButton.title = 'Ctrl+O';
     openButton.addEventListener('click', actions.open);
 
     const copyLink = withoutListeners(document.querySelector('#copy-button')).querySelector('a');
-    copyLink.textContent = 'Copiar';
     copyLink.addEventListener('click', async (event) => {
         event.preventDefault();
         await navigator.clipboard.writeText(actions.getText());
-        copyLink.textContent = '¡Copiado!';
-        setTimeout(() => { copyLink.textContent = 'Copiar'; }, 1000);
+        copyLink.textContent = t('copied');
+        setTimeout(() => { copyLink.textContent = t('copy'); }, 1000);
     });
 
-    document.querySelector('#export-button a').textContent = 'Exportar PDF';
-    document.querySelector('label[for="sync-scroll-checkbox"]').textContent = 'Sincronizar scroll';
-    document.querySelector('label[for="theme-checkbox"]').textContent = 'Modo oscuro';
-
-    const addButton = (id, label, title, action, before) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.id = id;
-        button.className = 'desktop-button';
-        button.textContent = label;
-        button.title = title;
-        button.addEventListener('click', action);
+    const addButton = (id, action, before) => {
+        const button = element('button', { type: 'button', id, className: 'desktop-button', onclick: action });
         menu.insertBefore(button, before);
         return button;
     };
 
-    const openItem = openButton.parentElement;
     const copyItem = document.querySelector('#copy-button');
-    addButton('new-button', 'Nuevo', 'Ctrl+N', actions.newWindow, openItem);
-    addButton('save-button', 'Guardar', 'Ctrl+S', () => actions.save(false), copyItem);
-    addButton('save-as-button', 'Guardar como', 'Ctrl+Mayús+S', () => actions.save(true), copyItem);
-    addButton('read-mode-button', '', 'Ctrl+E', actions.toggleReadMode, document.querySelector('#sync-button'));
-    addButton('associate-button', 'Asociar .md', 'Registrar esta aplicación para abrir archivos .md',
-        () => send({ type: 'associate' }), null);
-    addButton('about-button', 'Acerca de', 'Créditos y licencias', showAbout, null);
+    const newButton = addButton('new-button', actions.newWindow, openButton.parentElement);
+    const saveButton = addButton('save-button', () => actions.save(false), copyItem);
+    const saveAsButton = addButton('save-as-button', () => actions.save(true), copyItem);
+    const readModeButton = addButton('read-mode-button', actions.toggleReadMode, document.querySelector('#sync-button'));
+    const associateButton = addButton('associate-button', () => send({ type: 'associate' }), null);
+    const aboutButton = addButton('about-button', showAbout, null);
+
+    const languageSelect = element('select', { id: 'language-select' },
+        ...Object.entries(languages).map(([code, texts]) => element('option', { value: code, textContent: texts.name })));
+    languageSelect.value = getLanguage();
+    languageSelect.addEventListener('change', () => {
+        setLanguage(languageSelect.value);
+        updateLabels();
+        send({ type: 'language', value: languageSelect.value });
+    });
+    menu.append(languageSelect);
+
+    const updateLabels = () => {
+        const shortcut = (key, shift) => [t('ctrl'), ...(shift ? [t('shift')] : []), key].join('+');
+        const setLabel = (target, text, title = '') => Object.assign(target, { textContent: text, title });
+        const readMode = document.body.classList.contains('read-mode');
+        setLabel(newButton, t('new'), shortcut('N'));
+        setLabel(openButton, t('open'), shortcut('O'));
+        setLabel(saveButton, t('save'), shortcut('S'));
+        setLabel(saveAsButton, t('saveAs'), shortcut('S', true));
+        setLabel(copyLink, t('copy'));
+        setLabel(document.querySelector('#export-button a'), t('exportPdf'), shortcut('P'));
+        setLabel(readModeButton, t(readMode ? 'edit' : 'readOnly'), shortcut('E'));
+        setLabel(document.querySelector('label[for="sync-scroll-checkbox"]'), t('syncScroll'));
+        setLabel(document.querySelector('label[for="theme-checkbox"]'), t('darkMode'));
+        setLabel(associateButton, t('associate'), t('associateHint'));
+        setLabel(aboutButton, t('about'), t('aboutHint'));
+        languageSelect.title = t('language');
+        languageSelect.setAttribute('aria-label', t('language'));
+    };
+    return updateLabels;
 };
 
 const setupDesktop = () => {
@@ -180,7 +215,7 @@ const setupDesktop = () => {
 
     const setReadMode = (enabled) => {
         document.body.classList.toggle('read-mode', enabled);
-        document.querySelector('#read-mode-button').textContent = enabled ? 'Editar' : 'Solo lectura';
+        updateLabels();
         localStorage.setItem(READ_MODE_KEY, enabled ? '1' : '0');
         if (!enabled) {
             editor.focus();
@@ -221,7 +256,8 @@ const setupDesktop = () => {
         }
     });
 
-    setupHeader(actions);
+    setLanguage(getLanguage());
+    const updateLabels = setupHeader(actions);
     setupLinks(output);
     setupImages(output);
     setReadMode(localStorage.getItem(READ_MODE_KEY) === '1');

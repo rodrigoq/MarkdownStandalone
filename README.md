@@ -12,6 +12,7 @@ Está basado en [Markdown Live Preview](https://github.com/tanabe/markdown-live-
 - Conserva la codificación del archivo (UTF-8, UTF-16 o Windows-1252).
 - Avisa si hay cambios sin guardar o si otro programa modificó el archivo.
 - Exporta a PDF y tiene modo oscuro.
+- Sigue el idioma de Windows, y se puede cambiar desde la barra: español, inglés, portugués, francés, alemán, italiano, ruso, japonés, coreano y chino (simplificado y tradicional).
 
 ## Requisitos
 
@@ -27,7 +28,7 @@ Windows 10 u 11 de 64 bits, con .NET Framework 4.8 y [WebView2 Runtime](https://
 Hace falta Node.js 20.11 o posterior y el SDK de .NET.
 
 ```
-git clone --recurse-submodules <url-de-este-repositorio>
+git clone --recurse-submodules https://github.com/rodrigoq/MarkdownStandalone.git
 cd MarkdownStandalone
 npm run setup
 npm run build
@@ -42,6 +43,7 @@ El resultado queda en `release/MarkdownStandalone.exe`. Las pruebas abren ventan
 |---|---|
 | `app/` | Ejecutable en C#: ventana, archivos y asociación con `.md` |
 | `bridge/` | JavaScript y CSS que adaptan la página al ejecutable |
+| `i18n/` | Textos de la interfaz, un archivo por idioma |
 | `upstream/` | Código de Markdown Live Preview, como submódulo de git |
 | `licenses/` | Licencias que no vienen en los paquetes de npm |
 | `tests/` | Pruebas contra el ejecutable real |
@@ -60,4 +62,4 @@ El primer comando trae la última versión, compila y corre las pruebas. Si algo
 
 ## Licencia
 
-[MIT](LICENSE). Las licencias de los componentes incluidos se ven en el botón **Acerca de**.
+[MIT](LICENSE). El botón **Acerca de** enlaza las licencias de los componentes principales y abre los textos completos de todos.
