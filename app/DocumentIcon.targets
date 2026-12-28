@@ -1,0 +1,67 @@
+<Project>
+
+  <!-- El compilador admite un solo ícono. Este agrega el de los documentos al exe, que queda como índice 1. -->
+  <UsingTask TaskName="AddIcon" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Exe ParameterType="System.String" Required="true" />
+      <Icon ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs"><![CDATA[
+using System;
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.InteropServices;
+using Microsoft.Build.Utilities;
+
+public class AddIcon : Task
+{
+    const int RT_ICON = 3, RT_GROUP_ICON = 14;
+    const int GroupId = 32513;    // el del programa es 32512; Windows los ordena por número
+    const int FirstImageId = 101; // las imágenes del ícono del programa empiezan en 1
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern IntPtr BeginUpdateResource(string file, bool deleteExisting);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool UpdateResource(IntPtr update, IntPtr type, IntPtr name, ushort language, byte[] data, int size);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool EndUpdateResource(IntPtr update, bool discard);
+
+    public string Exe { get; set; }
+    public string Icon { get; set; }
+
+    static void Check(bool ok) { if (!ok) throw new Win32Exception(Marshal.GetLastWin32Error()); }
+
+    public override bool Execute()
+    {
+        var ico = File.ReadAllBytes(Icon);
+        var count = BitConverter.ToUInt16(ico, 4);
+        // El índice es igual al del .ico, pero cada entrada termina en el número de recurso y no en la posición.
+        var group = new byte[6 + 14 * count];
+        Array.Copy(ico, group, 6);
+
+        var update = BeginUpdateResource(Exe, false);
+        Check(update != IntPtr.Zero);
+        for (var i = 0; i < count; i++)
+        {
+            var entry = 6 + 16 * i;
+            var image = new byte[BitConverter.ToInt32(ico, entry + 8)];
+            Array.Copy(ico, BitConverter.ToInt32(ico, entry + 12), image, 0, image.Length);
+            Array.Copy(ico, entry, group, 6 + 14 * i, 12);
+            BitConverter.GetBytes((ushort)(FirstImageId + i)).CopyTo(group, 6 + 14 * i + 12);
+            Check(UpdateResource(update, (IntPtr)RT_ICON, (IntPtr)(FirstImageId + i), 0, image, image.Length));
+        }
+        Check(UpdateResource(update, (IntPtr)RT_GROUP_ICON, (IntPtr)GroupId, 0, group, group.Length));
+        Check(EndUpdateResource(update, false));
+        return true;
+    }
+}
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="AddDocumentIcon" AfterTargets="CoreCompile">
+    <AddIcon Exe="@(IntermediateAssembly->'%(FullPath)')" Icon="$(MSBuildThisFileDirectory)document.ico" />
+  </Target>
+
+</Project>

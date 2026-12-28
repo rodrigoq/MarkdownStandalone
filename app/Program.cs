@@ -613,7 +613,7 @@ sealed class MainForm : Form
         try
         {
             Set(@"Software\Classes\" + progId, "", Texts.Get("markdownDocument"));
-            Set(@"Software\Classes\" + progId + @"\DefaultIcon", "", "\"" + exe + "\",0");
+            Set(@"Software\Classes\" + progId + @"\DefaultIcon", "", "\"" + exe + "\",1"); // document.ico
             Set(@"Software\Classes\" + progId + @"\shell\open\command", "", command);
             var application = @"Software\Classes\Applications\" + Path.GetFileName(exe);
             Set(application, "FriendlyAppName", Program.AppName);

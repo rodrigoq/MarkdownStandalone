@@ -38,6 +38,7 @@ async associate(){
  const o=await open([],9349);const click=()=>o.ev(`document.querySelector('#associate-button').click()`);const key='Software\\Classes\\MarkdownStandalone.md\\shell\\open\\command';
  await click();ok('pide confirmación (Escape)',win(o.p.pid,'escape')==='closed');await sleep(500);ok('Escape: no registra nada',reg('')===''&&reg(key)==='',reg(key));
  await click();ok('confirma (Aceptar)',win(o.p.pid,'press',1)==='pressed');await sleep(700);ok('Aceptar: registra el comando',/MarkdownStandalone\.exe" "%1"/.test(reg(key)),reg(key));
+ const icon=reg('Software\\Classes\\MarkdownStandalone.md\\DefaultIcon');ok('ícono propio para los documentos',/MarkdownStandalone\.exe",1/.test(icon)&&win(o.p.pid,'icons')==='2',[icon,win(o.p.pid,'icons')]);
  ok('muestra los pasos',win(o.p.pid,'press',2)==='pressed');o.p.kill();try{execFileSync('reg',['delete','HKCU\\'+REG,'/f'],{stdio:'ignore'})}catch{}},
 async links(){
  const a=path.join(T,'a.md'),b=path.join(T,'b dos.md');fs.writeFileSync(b,'# B\n');fs.writeFileSync(a,'[b](b%20dos.md)\n\n# A\n');const o=await open([a],9346);

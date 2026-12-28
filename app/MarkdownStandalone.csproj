@@ -40,6 +40,8 @@
     </ItemGroup>
   </Target>
 
+  <Import Project="DocumentIcon.targets" />
+
   <Target Name="CopyToRelease" AfterTargets="Build">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="..\release" />
   </Target>
