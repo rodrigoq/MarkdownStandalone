@@ -1,6 +1,6 @@
 {
   "name": "markdown-standalone",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Lector y editor de Markdown para Windows, en un solo ejecutable.",
   "license": "MIT",
