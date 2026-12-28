@@ -284,6 +284,17 @@ const setupDesktop = () => {
         }
     }, true);
 
+    // Escape cierra lo que esté adelante: "Acerca de" (lo cierra el navegador) o la ventana.
+    // Va sin captura para que el editor lo use antes (buscador, sugerencias, selección): en ese
+    // caso frena la propagación. defaultPrevented no sirve, porque lo activa siempre.
+    window.addEventListener('keydown', (event) => {
+        const modifier = event.ctrlKey || event.altKey || event.shiftKey || event.metaKey;
+        if (event.key === 'Escape' && !modifier && !event.repeat && !event.isComposing &&
+            !document.querySelector('dialog[open]')) {
+            send({ type: 'close' });
+        }
+    });
+
     // Arrastrar archivos a la ventana los abre.
     const hasFiles = (event) => event.dataTransfer?.types.includes('Files');
     window.addEventListener('dragover', (event) => {

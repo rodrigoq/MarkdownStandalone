@@ -36,8 +36,8 @@ async lang(){
  o=await open([],9348,null);ok('recuerda el idioma',(await label())==='Speichern',await label());o.p.kill()},
 async associate(){
  const o=await open([],9349);const click=()=>o.ev(`document.querySelector('#associate-button').click()`);const key='Software\\Classes\\MarkdownStandalone.md\\shell\\open\\command';
- await click();ok('pide confirmación (No)',win(o.p.pid,'press',7)==='pressed');await sleep(500);ok('No: no registra nada',reg('')===''&&reg(key)==='',reg(key));
- await click();ok('confirma (Sí)',win(o.p.pid,'press',6)==='pressed');await sleep(700);ok('Sí: registra el comando',/MarkdownStandalone\.exe" "%1"/.test(reg(key)),reg(key));
+ await click();ok('pide confirmación (Escape)',win(o.p.pid,'escape')==='closed');await sleep(500);ok('Escape: no registra nada',reg('')===''&&reg(key)==='',reg(key));
+ await click();ok('confirma (Aceptar)',win(o.p.pid,'press',1)==='pressed');await sleep(700);ok('Aceptar: registra el comando',/MarkdownStandalone\.exe" "%1"/.test(reg(key)),reg(key));
  ok('muestra los pasos',win(o.p.pid,'press',2)==='pressed');o.p.kill();try{execFileSync('reg',['delete','HKCU\\'+REG,'/f'],{stdio:'ignore'})}catch{}},
 async links(){
  const a=path.join(T,'a.md'),b=path.join(T,'b dos.md');fs.writeFileSync(b,'# B\n');fs.writeFileSync(a,'[b](b%20dos.md)\n\n# A\n');const o=await open([a],9346);
@@ -51,7 +51,7 @@ async links(){
 async reload(){
  const f=path.join(T,'ext.md');fs.writeFileSync(f,'# uno\n');const o=await open([f],9347);
  fs.writeFileSync(f,'# dos\n');win(o.p.pid,'activate');ok('recarga externa',await until(()=>o.ev(`document.querySelector('#output h1').textContent==='dos'`),4000));
- await o.type('Z');await sleep(300);fs.writeFileSync(f,'# tres\n');win(o.p.pid,'activate');ok('con cambios: pregunta (No)',win(o.p.pid,'press',7)==='pressed');await sleep(400);
+ await o.type('Z');await sleep(300);fs.writeFileSync(f,'# tres\n');win(o.p.pid,'activate');ok('con cambios: pregunta (Escape)',win(o.p.pid,'escape')==='closed');await sleep(400);
  await o.key('s');await sleep(600);ok('mantiene lo mío',fs.readFileSync(f,'utf8')==='Z# dos\n',fs.readFileSync(f,'utf8'));o.p.kill()},
 async main(){
  const d=path.join(T,'carpeta con ñ');fs.mkdirSync(path.join(d,'img'),{recursive:true});fs.copyFileSync(path.join(S,'../upstream/public/favicon.png'),path.join(d,'img/mi foto.png'));fs.writeFileSync(path.join(d,'secreto.txt'),'x');
@@ -91,11 +91,23 @@ async enc(){
 async close(){
  const f=path.join(T,'cierre.md');fs.writeFileSync(f,'hola\n');const o=await open([f],9344);
  await o.type('uno ');await sleep(300);win(o.p.pid,'close');ok('pregunta (Cancelar)',win(o.p.pid,'press',2)==='pressed');await sleep(500);ok('sigue abierta, sin guardar',!o.exited&&fs.readFileSync(f,'utf8')==='hola\n');
- fs.writeFileSync(f,'otro\n');await o.key('s');ok('conflicto (No)',win(o.p.pid,'press',7)==='pressed');await sleep(400);ok('no pisó',fs.readFileSync(f,'utf8')==='otro\n');
- win(o.p.pid,'close');ok('pregunta (Sí)',win(o.p.pid,'press',6)==='pressed');await sleep(600);const c=win(o.p.pid,'press',6);ok('conflicto (Sí)',c==='pressed',c);
+ fs.writeFileSync(f,'otro\n');await o.key('s');ok('conflicto (Cancelar)',win(o.p.pid,'press',2)==='pressed');await sleep(400);ok('no pisó',fs.readFileSync(f,'utf8')==='otro\n');
+ win(o.p.pid,'close');ok('pregunta (Sí)',win(o.p.pid,'press',6)==='pressed');await sleep(600);const c=win(o.p.pid,'press',1);ok('conflicto (Aceptar)',c==='pressed',c);
  ok('guarda y cierra',await until(()=>o.exited,6000));ok('contenido',fs.readFileSync(f,'utf8')==='uno hola\n',fs.readFileSync(f,'utf8'));if(!o.exited)o.p.kill()},
 async blank(){
  const o=await open([],9345);ok('sin archivo: vacío',o.title().startsWith('Sin título')&&(await o.ev(`document.querySelector('#output').textContent.trim()`))==='',o.title());
- await o.type('x');await sleep(300);win(o.p.pid,'close');ok('pregunta (No)',win(o.p.pid,'press',7)==='pressed');ok('cierra',await until(()=>o.exited,6000));if(!o.exited)o.p.kill()}
+ await o.type('x');await sleep(300);win(o.p.pid,'close');ok('pregunta (No)',win(o.p.pid,'press',7)==='pressed');ok('cierra',await until(()=>o.exited,6000));if(!o.exited)o.p.kill()},
+async escape(){
+ const esc=async(x={})=>{const c={key:'Escape',code:'Escape',windowsVirtualKeyCode:27};await o.cmd('Input.dispatchKeyEvent',{type:'rawKeyDown',...c,...x});await o.cmd('Input.dispatchKeyEvent',{type:'keyUp',...c});await sleep(500)};
+ const find=()=>o.ev(`!!document.querySelector('.find-widget.visible')`),about=()=>o.ev(`!!document.querySelector('#about')`);
+ let o=await open([],9350);
+ await o.ev(`document.querySelector('#about-button').click()`);await sleep(300);const shown=await about();await esc();ok('cierra solo Acerca de',shown&&!(await about())&&!o.exited);
+ await o.ev(`document.querySelector('#edit textarea,#edit [contenteditable],#edit .native-edit-context').focus()`);await o.key('f');const opened=await until(find,4000);await esc();ok('cierra solo el buscador',opened&&!(await find())&&!o.exited,[opened,await find()]);
+ await esc({autoRepeat:true});ok('ignora la tecla mantenida',!o.exited);
+ await o.type('x');await sleep(300);await esc();ok('con cambios: pregunta (Escape)',win(o.p.pid,'escape')==='closed');await sleep(300);ok('sigue abierta',!o.exited&&o.title().startsWith('●'));
+ await esc();ok('pregunta (No)',win(o.p.pid,'press',7)==='pressed');ok('cierra sin guardar',await until(()=>o.exited,6000));if(!o.exited)o.p.kill();
+ o=await open([],9351);await o.key('e');await sleep(300);esc();ok('cierra en modo lectura',await until(()=>o.exited,6000));if(!o.exited)o.p.kill();
+ const f=path.join(T,'limpio.md');fs.writeFileSync(f,'hola\n');o=await open([f],9352);
+ await o.key('a');await sleep(300);await esc();ok('primero quita la selección',!o.exited);esc();ok('cierra desde el editor sin preguntar',await until(()=>o.exited,6000));if(!o.exited)o.p.kill()}
 };
 await tests[which]();process.exit(failed?1:0);

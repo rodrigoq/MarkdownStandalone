@@ -28,7 +28,7 @@ const run = (group) => new Promise((resolve) => {
 });
 
 // De a cuatro ventanas, para no sobrecargar la máquina.
-const groups = ['main', 'lang', 'close', 'enc', 'reload', 'links', 'associate', 'blank'];
+const groups = ['main', 'lang', 'close', 'enc', 'reload', 'links', 'associate', 'blank', 'escape'];
 const results = [];
 await Promise.all(Array.from({ length: 4 }, async () => {
     while (groups.length) {

@@ -407,6 +407,9 @@ sealed class MainForm : Form
                 }
                 closeAfterSave = false;
                 break;
+            case "close":
+                if (CanFocus) Close(); // deshabilitada: ya hay un diálogo abierto
+                break;
             case "new":
                 OpenWindow(null);
                 break;
@@ -674,8 +677,9 @@ sealed class MainForm : Form
         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
     }
 
-    bool Confirm(string text) => MessageBox.Show(this, text, Program.AppName, MessageBoxButtons.YesNo,
-        MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+    // Con YesNo, Windows no permite cerrar el diálogo con Escape.
+    bool Confirm(string text) => MessageBox.Show(this, text, Program.AppName, MessageBoxButtons.OKCancel,
+        MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.OK;
 
     void ShowError(string text, Exception e) =>
         MessageBox.Show(this, text + "\n\n" + e.Message, Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);

@@ -17,5 +17,6 @@ switch($Action){
  'title'{[W]::T([W]::Find($Id,$false))}
  'close'{[void][W]::PostMessage([W]::Find($Id,$false),0x10,0,0)}
  'activate'{[void][W]::PostMessage([W]::Find($Id,$false),0x6,0,0);Start-Sleep -m 200;[void][W]::PostMessage([W]::Find($Id,$false),0x6,1,0)}
+ 'escape'{for($i=0;$i -lt 30;$i++){$d=[W]::Find($Id,$true);if($d -ne 0){[void][W]::PostMessage($d,0x100,0x1B,0);Start-Sleep -m 500;if([W]::Find($Id,$true) -eq 0){'closed'}else{'open'};return};Start-Sleep -m 200};'no dialog'}
  'press'{for($i=0;$i -lt 30;$i++){$d=[W]::Find($Id,$true);if($d -ne 0){[void][W]::PostMessage($d,0x111,$Button,0);'pressed';return};Start-Sleep -m 200};'no dialog'}
 }

@@ -8,6 +8,7 @@ It is based on [Markdown Live Preview](https://github.com/tanabe/markdown-live-p
 
 - Editor and preview side by side, or read only (`Ctrl+E`).
 - New, open, save and save as (`Ctrl+N`, `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S`).
+- `Esc` closes the window or dialog in front, asking first if there are unsaved changes.
 - Images relative to the document, Mermaid diagrams and links between `.md` files.
 - Keeps the file's original encoding (UTF-8, UTF-16 or Windows-1252).
 - Warns about unsaved changes and about files changed by another program.
